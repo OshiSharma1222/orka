@@ -1,12 +1,12 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { App } from "./app.js";
 import type { Snapshot } from "./types.js";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
-  isTauri: () => false,
+  isTauri: vi.fn(() => false),
 }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
@@ -74,6 +74,7 @@ test("a signed-out snapshot shows the sign-in form", async () => {
 });
 
 test("a failed first snapshot shows an error and can recover on retry", async () => {
+  vi.mocked(isTauri).mockReturnValue(true);
   const snapshot = launch();
   await act(async () => snapshot.reject(new Error("Database unavailable")));
   expect(screen.getByRole("alert").textContent).toContain(
@@ -85,4 +86,22 @@ test("a failed first snapshot shows an error and can recover on retry", async ()
     screen.getByRole("button", { name: "Try again" }).click(),
   );
   expect(signIn()).toBeTruthy();
+});
+
+test("a browser without the desktop app explains how to open Orka", async () => {
+  const snapshot = launch();
+  await act(async () =>
+    snapshot.reject(
+      new TypeError("Cannot read properties of undefined (reading 'invoke')"),
+    ),
+  );
+  const alert = screen.getByRole("alert").textContent;
+  expect(alert).toContain("npm run dev:profile");
+  expect(alert).not.toContain("invoke");
+  expect(
+    screen
+      .getByRole("link", { name: "Open the onboarding preview" })
+      .getAttribute("href"),
+  ).toBe("/onboarding-preview.html");
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
