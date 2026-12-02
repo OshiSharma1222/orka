@@ -14,6 +14,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
@@ -96,7 +97,7 @@ test("a browser without the desktop app explains how to open Orka", async () => 
     ),
   );
   const alert = screen.getByRole("alert").textContent;
-  expect(alert).toContain("npm run dev:profile");
+  expect(alert).toContain("On macOS, run npm run dev:profile");
   expect(alert).not.toContain("invoke");
   expect(
     screen
@@ -104,4 +105,14 @@ test("a browser without the desktop app explains how to open Orka", async () => 
       .getAttribute("href"),
   ).toBe("/onboarding-preview.html");
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
+test("a production browser shows only the desktop app requirement", async () => {
+  vi.stubEnv("DEV", false);
+  const snapshot = launch();
+  await act(async () => snapshot.reject(new Error("No desktop bridge")));
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Orka loads your workspace in the desktop app.",
+  );
+  expect(screen.queryByRole("link")).toBeNull();
 });

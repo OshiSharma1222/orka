@@ -199,9 +199,17 @@ export function App() {
           {workspace.refreshError && !isTauri() ? (
             <>
               <p className="content-message" role="alert">
-                Orka loads your workspace in the desktop app. Run{" "}
-                <code className="whitespace-nowrap">npm run dev:profile</code>{" "}
-                to open it.
+                Orka loads your workspace in the desktop app.
+                {import.meta.env.DEV && (
+                  <>
+                    {" "}
+                    On macOS, run{" "}
+                    <code className="whitespace-nowrap">
+                      npm run dev:profile
+                    </code>{" "}
+                    from this repository.
+                  </>
+                )}
               </p>
               {import.meta.env.DEV && (
                 <a
